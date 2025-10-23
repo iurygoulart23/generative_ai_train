@@ -1,0 +1,189 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         SISTEMA DE AGENTES SIMPLES                           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              VOCÊ FAZ PERGUNTA                              │
+│                                                                             │
+│  "Como criar um protótipo de boardgame?"                                    │
+│                      OU                                                     │
+│  "Quantos produtos tem no banco?"                                           │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            ORQUESTRADOR                                     │
+│                          (orquestrador.py)                                  │
+│                                                                             │
+│  ┌────────────────────────────────────────────────────────────┐             │
+│  │ Gemini analisa pergunta e decide:                         │             │
+│  │                                                            │             │
+│  │ • Pergunta sobre DADOS/SQL? → Agente SQL                  │             │
+│  │ • Pergunta sobre MANUAL?    → Agente RAG                  │             │
+│  └────────────────────────────────────────────────────────────┘             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                    ┌─────────────────┴─────────────────┐
+                    │                                   │
+                    ▼                                   ▼
+        ┌─────────────────────┐             ┌─────────────────────┐
+        │    AGENTE SQL       │             │    AGENTE RAG       │
+        │  (agente_sql.py)    │             │  (agente_rag.py)    │
+        └─────────────────────┘             └─────────────────────┘
+                    │                                   │
+                    │                                   │
+        ┌───────────▼───────────┐         ┌─────────────▼───────────────┐
+        │                       │         │                             │
+        │  1. Gemini cria SQL   │         │ 1. Cria embedding           │
+        │  2. Executa BigQuery  │         │    da pergunta              │
+        │  3. Retorna dados     │         │                             │
+        │                       │         │ 2. Busca no Firestore       │
+        └───────────────────────┘         │    pedaços similares        │
+                    │                     │                             │
+                    │                     │ 3. Gemini usa contexto      │
+                    │                     │    do PDF para responder    │
+                    │                     │                             │
+                    │                     └─────────────────────────────┘
+                    │                                   │
+                    └─────────────────┬─────────────────┘
+                                      ▼
+        ┌─────────────────────────────────────────────────────────┐
+        │                     RESPOSTA                            │
+        │                                                         │
+        │ "Para criar um protótipo, você precisa..."             │
+        │                OU                                       │
+        │ "Existem 150 produtos no banco de dados"                │
+        └─────────────────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                            PROCESSAMENTO DO PDF
+═══════════════════════════════════════════════════════════════════════════════
+
+                      ┌───────────────────────┐
+                      │  create_rag.py        │
+                      │  (EXECUTAR 1 VEZ)     │
+                      └───────────────────────┘
+                                │
+                    ┌───────────▼───────────┐
+                    │                       │
+                    │  1. Lê PDF            │
+                    │     data/*.pdf        │
+                    │                       │
+                    │  2. Divide em         │
+                    │     pedaços (~1000    │
+                    │     caracteres)       │
+                    │                       │
+                    │  3. Cria embedding    │
+                    │     (vetor numérico)  │
+                    │     de cada pedaço    │
+                    │                       │
+                    │  4. Salva no          │
+                    │     Firestore         │
+                    │                       │
+                    └───────────────────────┘
+                                │
+                                ▼
+                    ┌───────────────────────┐
+                    │   FIRESTORE           │
+                    │                       │
+                    │ Coleção:              │
+                    │ manual_boardgame      │
+                    │                       │
+                    │ ┌─────────────┐       │
+                    │ │ chunk_1     │       │
+                    │ │ texto: ...  │       │
+                    │ │ embedding:[]│       │
+                    │ └─────────────┘       │
+                    │ ┌─────────────┐       │
+                    │ │ chunk_2     │       │
+                    │ │ texto: ...  │       │
+                    │ │ embedding:[]│       │
+                    │ └─────────────┘       │
+                    │      ...              │
+                    └───────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                            ESTRUTURA DE ARQUIVOS
+═══════════════════════════════════════════════════════════════════════════════
+
+generative_ai_train/
+│
+├── .env                          ← Suas configurações (CRIAR!)
+├── .env.example                  ← Exemplo de configuração
+│
+├── data/
+│   └── create_boardgame.pdf      ← PDF do manual
+│
+├── app/
+│   ├── main.py                   ← ★ COMEÇE AQUI!
+│   ├── orquestrador.py           ← Decide qual agente usar
+│   ├── agente_sql.py             ← Consultas SQL
+│   ├── agente_rag.py             ← Perguntas sobre manual
+│   │
+│   └── services/
+│       └── create_rag.py         ← ★ PROCESSAR PDF (executar 1 vez)
+│
+├── README_SIMPLES.md             ← Guia resumido
+└── GUIA_PASSO_A_PASSO.md         ← Guia detalhado
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                            FLUXO DE DADOS RAG
+═══════════════════════════════════════════════════════════════════════════════
+
+
+Pergunta: "Como criar protótipo?"
+    │
+    │ [Transforma em números]
+    ▼
+Embedding: [0.23, 0.45, 0.78, ...]
+    │
+    │ [Busca similar no Firestore]
+    ▼
+Pedaços do PDF:
+┌──────────────────────────────────────┐
+│ "Para criar um protótipo você..."   │  Score: 0.92
+├──────────────────────────────────────┤
+│ "Use papel e caneta no início..."   │  Score: 0.87
+├──────────────────────────────────────┤
+│ "Teste com outras pessoas..."       │  Score: 0.81
+└──────────────────────────────────────┘
+    │
+    │ [Junta os pedaços]
+    ▼
+Contexto completo para o Gemini:
+┌──────────────────────────────────────┐
+│ Para criar um protótipo você...     │
+│ Use papel e caneta no início...     │
+│ Teste com outras pessoas...         │
+└──────────────────────────────────────┘
+    │
+    │ [Gemini gera resposta]
+    ▼
+Resposta final:
+"Para criar um protótipo de boardgame,
+você deve começar usando materiais
+simples como papel e caneta..."
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                        COMANDOS ESSENCIAIS
+═══════════════════════════════════════════════════════════════════════════════
+
+1.  PRIMEIRA VEZ (Configurar):
+    pip install -e .
+    cp .env.example .env
+    # Edite .env
+    gcloud auth application-default login
+
+2️.  PROCESSAR PDF (1 vez):
+    python app/services/create_rag.py
+
+3️.  USAR:
+    python app/main.py
+
+
+═══════════════════════════════════════════════════════════════════════════════

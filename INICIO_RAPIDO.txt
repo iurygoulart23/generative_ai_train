@@ -1,0 +1,154 @@
+╔══════════════════════════════════════════════════════════════╗
+║           INÍCIO RÁPIDO - 3 PASSOS                           ║
+╚══════════════════════════════════════════════════════════════╝
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  PASSO 1: CONFIGURAR (fazer 1 vez)                          │
+└──────────────────────────────────────────────────────────────┘
+
+  1. Copie o arquivo de exemplo:
+     $ cp .env.example .env
+
+  2. Edite o arquivo .env e coloque seu projeto:
+     GOOGLE_CLOUD_PROJECT=seu-projeto-id-aqui
+
+  3. Faça login no Google Cloud:
+     $ gcloud auth application-default login
+
+  4. Instale as bibliotecas:
+     $ pip install -e .
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  PASSO 2: PROCESSAR PDF (fazer 1 vez)                       │
+└──────────────────────────────────────────────────────────────┘
+
+  Execute este comando:
+  $ python app/services/create_rag.py
+
+  O que ele faz:
+  ✓ Lê o PDF em data/create_boardgame.pdf
+  ✓ Divide em pedaços
+  ✓ Cria embeddings
+  ✓ Salva no Firestore
+
+  Demora: ~3 minutos
+
+
+┌──────────────────────────────────────────────────────────────┐
+│  PASSO 3: USAR! (sempre que quiser)                         │
+└──────────────────────────────────────────────────────────────┘
+
+  Execute:
+  $ python app/main.py
+
+  Isso vai fazer perguntas sobre boardgames!
+
+
+═══════════════════════════════════════════════════════════════
+
+
+ COMO FAZER SUAS PRÓPRIAS PERGUNTAS:
+
+  1. Abra o arquivo: app/main.py
+
+  2. Encontre estas linhas (~linha 37):
+
+     perguntas = [
+         "Como criar um protótipo de boardgame?",
+     ]
+
+  3. Adicione suas perguntas:
+
+     perguntas = [
+         "Como criar um protótipo de boardgame?",
+         "Quais mecânicas de jogo existem?",
+         "Como fazer playtesting?",
+     ]
+
+  4. Execute de novo:
+     $ python app/main.py
+
+
+═══════════════════════════════════════════════════════════════
+
+
+- TIPOS DE PERGUNTAS:
+
+  1. Agente RAG (responde sobre boardgames):
+     • "Como criar um jogo?"
+     • "O que é worker placement?"
+     • "Como fazer balanceamento?"
+     • "Que componentes preciso?"
+
+  2. Agente SQL (consulta dados - precisa BigQuery):
+     • "Quantos produtos tem?"
+     • "Liste os 10 mais vendidos"
+     • "Qual o total de vendas?"
+
+
+═══════════════════════════════════════════════════════════════
+
+
+ ERROS COMUNS:
+
+   "Module not found"
+     ➜ Execute: pip install -e .
+
+   "GOOGLE_CLOUD_PROJECT not set"
+     ➜ Configure o arquivo .env
+
+   "Permission denied"
+     ➜ Execute: gcloud auth application-default login
+
+   "Collection not found"
+     ➜ Execute: python app/services/create_rag.py
+
+
+═══════════════════════════════════════════════════════════════
+
+
+ ARQUIVOS IMPORTANTES:
+
+  app/main.py
+    ► Aqui você MODIFICA as perguntas
+    ► Execute com: python app/main.py
+
+  app/services/create_rag.py
+    ► Processa o PDF
+    ► Execute UMA VEZ: python app/services/create_rag.py
+
+  .env
+    ► Suas configurações
+    ► CRIE este arquivo (copie de .env.example)
+
+  data/create_boardgame.pdf
+    ► O PDF com informações
+    ► Pode substituir por outro PDF
+
+
+═══════════════════════════════════════════════════════════════
+
+
+ MAIS AJUDA:
+
+  • Guia detalhado: GUIA_PASSO_A_PASSO.md
+  • Resumo: README_SIMPLES.md
+  • Diagrama visual: DIAGRAMA.txt
+
+
+═══════════════════════════════════════════════════════════════
+
+
+✨ PRONTO PARA COMEÇAR!
+
+  Execute agora:
+  $ cp .env.example .env
+  $ # (edite o .env)
+  $ pip install -e .
+  $ python app/services/create_rag.py
+  $ python app/main.py
+
+
+═══════════════════════════════════════════════════════════════
